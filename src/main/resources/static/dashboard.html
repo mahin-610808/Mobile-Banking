@@ -1,0 +1,269 @@
+<!--
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash - Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">bKash</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="dashboard-container">
+    <div class="balance-card">
+        <div class="balance-header">
+            <span class="balance-label">Available Balance</span>
+            <span class="balance-currency">BDT</span>
+        </div>
+        <div class="balance-amount">৳<span id="balance">0.00</span></div>
+        <div class="balance-actions">
+            <button onclick="window.location.href='/cash-in.html'" class="btn btn-success btn-sm">
+                Cash In
+            </button>
+            <button onclick="window.location.href='/cash-out.html'" class="btn btn-warning btn-sm">
+                Cash Out
+            </button>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h3>Quick Actions</h3>
+        <div class="action-grid">
+            <div class="action-item" onclick="window.location.href='/send-money.html'">
+                <div class="action-icon">💸</div>
+                <span class="action-label">Send Money</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/recharge.html'">
+                <div class="action-icon">📱</div>
+                <span class="action-label">Recharge</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/payment.html'">
+                <div class="action-icon">🛒</div>
+                <span class="action-label">Payment</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/history.html'">
+                <div class="action-icon">📊</div>
+                <span class="action-label">History</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/profile.html'">
+                <div class="action-icon">👤</div>
+                <span class="action-label">Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="recent-transactions">
+        <div class="section-header">
+            <h3>Recent Transactions</h3>
+            <a href="/history.html" class="view-all">View All →</a>
+        </div>
+        <div id="recentTransactions" class="transaction-list">
+            <div class="loading-spinner">Loading...</div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/dashboard.js"></script>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash - Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">bKash</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="dashboard-container">
+    <div class="balance-card">
+        <div class="balance-header">
+            <span class="balance-label">Available Balance</span>
+            <span class="balance-currency">BDT</span>
+        </div>
+        <div class="balance-amount">৳<span id="balance">0.00</span></div>
+        <div class="balance-actions">
+            <button onclick="window.location.href='/cash-in.html'" class="btn btn-success btn-sm">
+                Cash In
+            </button>
+            <button onclick="window.location.href='/cash-out.html'" class="btn btn-warning btn-sm">
+                Cash Out
+            </button>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h3>Quick Actions</h3>
+        <div class="action-grid">
+            <div class="action-item" onclick="window.location.href='/send-money.html'">
+                <div class="action-icon">💸</div>
+                <span class="action-label">Send Money</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/recharge.html'">
+                <div class="action-icon">📱</div>
+                <span class="action-label">Recharge</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/payment.html'">
+                <div class="action-icon">🛒</div>
+                <span class="action-label">Payment</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/history.html'">
+                <div class="action-icon">📊</div>
+                <span class="action-label">History</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/profile.html'">
+                <div class="action-icon">👤</div>
+                <span class="action-label">Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="recent-transactions">
+        <div class="section-header">
+            <h3>Recent Transactions</h3>
+            <a href="/history.html" class="view-all">View All →</a>
+        </div>
+        <div id="recentTransactions" class="transaction-list">
+            <div class="loading-spinner">Loading...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ✅ Dashboard এর JavaScript
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+    });
+
+    function loadDashboardData() {
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            window.location.href = '/index.html';
+            return;
+        }
+
+        // ইউজার ডেটা লোড
+        fetch('/api/auth/me', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch user data');
+                }
+                return response.json();
+            })
+            .then(user => {
+                // ব্যালেন্স দেখান
+                document.getElementById('userName').textContent = user.fullName || 'User';
+                document.getElementById('navBalance').textContent = (user.balance || 0).toFixed(2);
+                document.getElementById('balance').textContent = (user.balance || 0).toFixed(2);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                window.location.href = '/index.html';
+            });
+
+        // ট্রানজেকশন লোড (যদি API থাকে)
+        loadRecentTransactions();
+    }
+
+    function loadRecentTransactions() {
+        const token = localStorage.getItem('token');
+
+        fetch('/api/transactions/recent', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch transactions');
+                }
+                return response.json();
+            })
+            .then(transactions => {
+                const container = document.getElementById('recentTransactions');
+
+                if (!transactions || transactions.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No transactions yet</div>';
+                    return;
+                }
+
+                let html = '';
+                transactions.slice(0, 5).forEach(tx => {
+                    html += `
+                <div class="transaction-item">
+                    <div class="tx-icon">${getTransactionIcon(tx.type)}</div>
+                    <div class="tx-details">
+                        <div class="tx-title">${tx.description || tx.type}</div>
+                        <div class="tx-date">${new Date(tx.date).toLocaleDateString()}</div>
+                    </div>
+                    <div class="tx-amount ${tx.type === 'SEND_MONEY' ? 'negative' : 'positive'}">
+                        ${tx.type === 'SEND_MONEY' ? '-' : '+'}৳${tx.amount.toFixed(2)}
+                    </div>
+                </div>
+            `;
+                });
+                container.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('Error loading transactions:', error);
+                document.getElementById('recentTransactions').innerHTML =
+                    '<div class="error-state">Failed to load transactions</div>';
+            });
+    }
+
+    function getTransactionIcon(type) {
+        const icons = {
+            'SEND_MONEY': '💸',
+            'CASH_OUT': '🏧',
+            'CASH_IN': '💰',
+            'MOBILE_RECHARGE': '📱',
+            'PAYMENT': '🛒'
+        };
+        return icons[type] || '💳';
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

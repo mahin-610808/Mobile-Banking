@@ -1,0 +1,204 @@
+<!--
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash - Profile</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">bKash</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/dashboard.html'" class="back-btn">← Back</button>
+        <h2>My Profile</h2>
+    </div>
+
+    <div class="profile-card">
+        <div class="profile-avatar">
+            <div class="avatar-circle">
+                <span id="avatarInitials">JD</span>
+            </div>
+        </div>
+
+        <div class="profile-info">
+            <div class="info-group">
+                <label>Full Name</label>
+                <p id="profileName">John Doe</p>
+            </div>
+            <div class="info-group">
+                <label>Phone Number</label>
+                <p id="profilePhone">01XXXXXXXXX</p>
+            </div>
+            <div class="info-group">
+                <label>Email</label>
+                <p id="profileEmail">john@example.com</p>
+            </div>
+            <div class="info-group">
+                <label>Member Since</label>
+                <p id="profileMemberSince">January 1, 2024</p>
+            </div>
+            <div class="info-group">
+                <label>Account Status</label>
+                <p id="profileStatus" class="status-active">Active</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/dashboard.js"></script>
+</body>
+</html>  -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash - Profile</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">bKash</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/dashboard.html'" class="back-btn">← Back</button>
+        <h2>My Profile</h2>
+    </div>
+
+    <div class="profile-card">
+        <div class="profile-avatar">
+            <div class="avatar-circle">
+                <span id="avatarInitials">JD</span>
+            </div>
+        </div>
+
+        <div class="profile-info">
+            <div class="info-group">
+                <label>Full Name</label>
+                <p id="profileName">Loading...</p>
+            </div>
+            <div class="info-group">
+                <label>Phone Number</label>
+                <p id="profilePhone">Loading...</p>
+            </div>
+            <div class="info-group">
+                <label>Email</label>
+                <p id="profileEmail">Loading...</p>
+            </div>
+            <div class="info-group">
+                <label>Member Since</label>
+                <p id="profileMemberSince">Loading...</p>
+            </div>
+            <div class="info-group">
+                <label>Account Status</label>
+                <p id="profileStatus" class="status-active">Active</p>
+            </div>
+            <div class="info-group">
+                <label>Current Balance</label>
+                <p id="profileBalance" style="font-size: 24px; color: #00bcd4;">৳0.00</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadProfile();
+    });
+
+    function loadProfile() {
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            window.location.href = '/index.html';
+            return;
+        }
+
+        // ✅ URL ঠিক করা হয়েছে /api/auth/me
+        fetch('/api/auth/me', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch profile');
+                }
+                return response.json();
+            })
+            .then(user => {
+                // প্রোফাইল ডেটা দেখান
+                document.getElementById('profileName').textContent = user.fullName || 'N/A';
+                document.getElementById('profilePhone').textContent = user.phoneNumber || 'N/A';
+                document.getElementById('profileEmail').textContent = user.email || 'Not provided';
+                document.getElementById('profileBalance').textContent = '৳' + (user.balance || 0).toFixed(2);
+
+                // Member Since
+                if (user.createdAt) {
+                    const date = new Date(user.createdAt);
+                    document.getElementById('profileMemberSince').textContent = date.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                }
+
+                // Avatar Initials
+                if (user.fullName) {
+                    const names = user.fullName.split(' ');
+                    let initials = '';
+                    if (names.length >= 2) {
+                        initials = names[0].charAt(0) + names[names.length - 1].charAt(0);
+                    } else {
+                        initials = user.fullName.substring(0, 2);
+                    }
+                    document.getElementById('avatarInitials').textContent = initials.toUpperCase();
+                }
+
+                // Navbar আপডেট
+                document.getElementById('userName').textContent = user.fullName || 'User';
+                document.getElementById('navBalance').textContent = (user.balance || 0).toFixed(2);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                window.location.href = '/index.html';
+            });
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash - Transaction History</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">bKash</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/dashboard.html'" class="back-btn">← Back</button>
+        <h2>Transaction History</h2>
+    </div>
+
+    <div class="history-card">
+        <div class="card-body">
+            <div class="history-filters">
+                <button onclick="loadHistory('all')" class="filter-btn active" data-filter="all">All</button>
+                <button onclick="loadHistory('sent')" class="filter-btn" data-filter="sent">Sent</button>
+                <button onclick="loadHistory('received')" class="filter-btn" data-filter="received">Received</button>
+            </div>
+
+            <div id="transactionList" class="transaction-list">
+                <div class="loading-spinner">Loading transactions...</div>
+            </div>
+
+            <div class="pagination">
+                <button onclick="previousPage()" class="page-btn">← Previous</button>
+                <span id="pageInfo">Page 1 of 1</span>
+                <button onclick="nextPage()" class="page-btn">Next →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/transactions.js"></script>
+</body>
+</html>
