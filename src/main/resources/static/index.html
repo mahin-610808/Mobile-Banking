@@ -25,10 +25,15 @@
                     <label>Phone Number</label>
                     <input type="tel" id="signinPhone" placeholder="01XXXXXXXXX" required autocomplete="off">
                 </div>
-                <div class="form-group">
+
+                <div class="form-group" style="position: relative;">
                     <label>Security PIN</label>
-                    <input type="password" id="signinPin" placeholder="****" maxlength="4" required autocomplete="off">
+                    <input type="password" id="signinPin" placeholder="****" maxlength="4" required autocomplete="off" class="password-input">
+                    <button type="button" onclick="togglePassword('signinPin')" class="password-toggle">
+                        Show
+                    </button>
                 </div>
+
                 <button type="button" onclick="handleSignIn()" class="btn btn-primary btn-block">
                     Sign In
                 </button>
@@ -55,10 +60,15 @@
                     <label>Full Name</label>
                     <input type="text" id="signupName" placeholder="Your full name" required autocomplete="off">
                 </div>
-                <div class="form-group">
+
+                <div class="form-group" style="position: relative;">
                     <label>Security PIN</label>
-                    <input type="password" id="signupPin" placeholder="****" maxlength="4" required autocomplete="off">
+                    <input type="password" id="signupPin" placeholder="****" maxlength="4" required autocomplete="off" class="password-input">
+                    <button type="button" onclick="togglePassword('signupPin')" class="password-toggle">
+                        Show
+                    </button>
                 </div>
+
                 <button type="button" onclick="handleSignUp()" class="btn btn-primary btn-block">
                     Create Account
                 </button>
@@ -73,5 +83,20 @@
 
 <script src="/js/utils.js"></script>
 <script src="/js/auth.js"></script>
+<script>
+    // Show/Hide Password টগল ফাংশন
+    function togglePassword(inputId) {
+        const input = document.getElementById(inputId);
+        const toggleBtn = event.target;
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            toggleBtn.textContent = 'Hide';
+        } else {
+            input.type = 'password';
+            toggleBtn.textContent = 'Show';
+        }
+    }
+</script>
 </body>
 </html>

@@ -34,6 +34,38 @@ body {
     flex-wrap: wrap;
 }
 
+/* Password Toggle Button ekhan theke suru new update*/
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #00bcd4;
+    user-select: none;
+    transition: color 0.2s ease;
+    background: transparent;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.password-toggle:hover {
+    color: #008c9e;
+    background: rgba(0, 188, 212, 0.1);
+}
+
+.password-toggle:active {
+    transform: scale(0.95);
+}
+
+/* PIN ফিল্ডের রাইট প্যাডিং */
+.password-input {
+    padding-right: 60px !important;
+}
+/* new update ei porjonto */
+
 .nav-brand {
     display: flex;
     align-items: center;
