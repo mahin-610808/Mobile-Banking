@@ -164,21 +164,17 @@ public class TransactionService {
             throw new RuntimeException("Insufficient balance");
         }
 
-        BigDecimal fee = request.getAmount().multiply(new BigDecimal("0.02"));
+        // ✅ রিচার্জ ফ্রি - কোনো ফি নেই
+        BigDecimal fee = BigDecimal.ZERO;
 
-        BigDecimal totalDeduction = request.getAmount().add(fee);
-
-        if (user.getBalance().compareTo(totalDeduction) < 0) {
-            throw new RuntimeException("Insufficient balance for fee");
-        }
-
-        user.setBalance(user.getBalance().subtract(totalDeduction));
+        // ✅ শুধু অ্যামাউন্ট ডিডাক্ট করুন (ফি নেই)
+        user.setBalance(user.getBalance().subtract(request.getAmount()));
         userRepository.save(user);
 
         Transaction transaction = new Transaction();
         transaction.setSender(user);
         transaction.setAmount(request.getAmount());
-        transaction.setFee(fee);
+        transaction.setFee(fee);  // ✅ ০
         transaction.setTransactionType(TransactionType.MOBILE_RECHARGE);
         transaction.setStatus(TransactionStatus.COMPLETED);
         transaction.setDescription(request.getDescription() != null ?

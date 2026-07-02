@@ -26,10 +26,18 @@ function loadUserInfo() {
 async function loadBalance() {
     try {
         const user = await apiCall('/auth/me', 'GET');
-        updateBalanceUI(user.balance);
-        localStorage.setItem('bkash_user', JSON.stringify(user));
+        if (user && user.balance !== undefined) {
+            updateBalanceUI(user.balance);
+            // ইউজার ডেটা আপডেট করুন
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                currentUser.balance = user.balance;
+                localStorage.setItem('bkash_user', JSON.stringify(currentUser));
+            }
+        }
     } catch (error) {
-        // Silent fail
+        console.log('Balance load failed:', error.message);
+        // সাইলেন্ট ফেল - ইউজারকে বিরক্ত করবেন না
     }
 }
 

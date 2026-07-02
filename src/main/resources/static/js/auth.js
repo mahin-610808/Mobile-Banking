@@ -14,9 +14,9 @@ async function handleSignIn() {
             pin: pin
         });
 
-        // ✅ এই লাইন দুইটা পরিবর্তন করুন
-        localStorage.setItem('token', result.token);  // bkash_token → token
-        localStorage.setItem('userData', JSON.stringify(result.user));  // bkash_user → userData
+        // টোকেন ও ইউজার ডেটা সেভ করুন
+        localStorage.setItem('bkash_token', result.token);
+        localStorage.setItem('bkash_user', JSON.stringify(result.user));
 
         window.location.href = '/dashboard.html';
     } catch (error) {
@@ -58,14 +58,7 @@ function showSignUp() {
     document.getElementById('signupForm').classList.add('active');
 }
 
-// ✅ Logout ফাংশন যোগ করুন (সব পেজে কাজ করবে)
-function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userData');
-    window.location.href = '/index.html';
-}
-
-// ✅ apiCall ফাংশন (যদি না থাকে)
+// ✅ apiCall ফাংশন
 async function apiCall(endpoint, method, data) {
     const url = `/api${endpoint}`;
     const options = {
@@ -75,16 +68,80 @@ async function apiCall(endpoint, method, data) {
         }
     };
 
+    // টোকেন যোগ করুন (যদি থাকে)
+    const token = localStorage.getItem('bkash_token');
+    if (token) {
+        options.headers['Authorization'] = `Bearer ${token}`;
+    }
+
     if (data) {
         options.body = JSON.stringify(data);
     }
 
-    const response = await fetch(url, options);
-    const result = await response.json();
+    try {
+        const response = await fetch(url, options);
 
-    if (!response.ok) {
-        throw new Error(result.message || 'Something went wrong');
+        // আগে টেক্সট আকারে নিন
+        const text = await response.text();
+
+        // খালি রেসপন্স চেক করুন
+        if (!text) {
+            throw new Error('Server returned empty response');
+        }
+
+        // JSON পার্স করুন
+        let result;
+        try {
+            result = JSON.parse(text);
+        } catch (e) {
+            console.error('Invalid JSON:', text);
+            throw new Error('Invalid response from server');
+        }
+
+        // 403 বা 401 আসলে লগআউট করুন
+        if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem('bkash_token');
+            localStorage.removeItem('bkash_user');
+            window.location.href = '/';
+            throw new Error('Session expired. Please login again.');
+        }
+
+        if (!response.ok) {
+            throw new Error(result.message || 'Request failed');
+        }
+
+        return result;
+    } catch (error) {
+        console.error('API Error:', error);
+        throw error;
+    }
+}
+
+// ✅ টোকেন এক্সপায়ার চেক করার ফাংশন
+function isTokenExpired() {
+    const token = localStorage.getItem('bkash_token');
+    if (!token) return true;
+
+    try {
+        // JWT থেকে payload বের করা
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const expiryTime = payload.exp * 1000; // মিলিসেকেন্ডে কনভার্ট
+        return Date.now() >= expiryTime;
+    } catch (e) {
+        return true;
+    }
+}
+
+// ✅ Browser রিফ্রেশ করলে টোকেন চেক করুন - এই কোডটি এখানে যোগ করুন
+document.addEventListener('DOMContentLoaded', function() {
+    // index.html পেজে চেক করবেন না (লগইন পেজ)
+    if (window.location.pathname.includes('index.html')) {
+        return;
     }
 
-    return result;
-}
+    if (isTokenExpired()) {
+        localStorage.removeItem('bkash_token');
+        localStorage.removeItem('bkash_user');
+        window.location.href = '/';
+    }
+});

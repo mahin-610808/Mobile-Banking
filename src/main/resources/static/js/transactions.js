@@ -247,20 +247,27 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
-
 function updateSummary(inputId) {
     const amount = parseFloat(document.getElementById(inputId)?.value) || 0;
 
     let feeRate = 0;
     if (inputId === 'sendAmount' || inputId === 'paymentAmount') feeRate = 0.01;
     else if (inputId === 'cashoutAmount') feeRate = 0.005;
-    else if (inputId === 'rechargeAmount') feeRate = 0.02;
-    else if (inputId === 'cashinAmount') feeRate = 0;
+    else if (inputId === 'rechargeAmount') feeRate = 0;      // ✅ 0% (ফ্রি)
+    else if (inputId === 'cashinAmount') feeRate = 0;        // ✅ 0% (ফ্রি)
 
     let fee = amount * feeRate;
-    if (fee > 0 && fee < 1) fee = 1;
-    if (inputId === 'cashoutAmount' && fee > 0 && fee < 0.50) fee = 0.50;
-    if (inputId === 'cashinAmount') fee = 0;
+
+    // ফি মিনিমাম চেক (রিচার্জের জন্য নয়)
+    if (inputId !== 'rechargeAmount' && inputId !== 'cashinAmount') {
+        if (fee > 0 && fee < 1) fee = 1;
+        if (inputId === 'cashoutAmount' && fee > 0 && fee < 0.50) fee = 0.50;
+    }
+
+    // রিচার্জ ও ক্যাশ ইন এর জন্য ফি ০
+    if (inputId === 'rechargeAmount' || inputId === 'cashinAmount') {
+        fee = 0;
+    }
 
     const total = amount + fee;
 

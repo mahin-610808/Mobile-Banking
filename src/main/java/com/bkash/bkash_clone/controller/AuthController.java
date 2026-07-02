@@ -1,7 +1,5 @@
 package com.bkash.bkash_clone.controller;
 
-
-
 import com.bkash.bkash_clone.dto.AuthResponse;
 import com.bkash.bkash_clone.dto.SignInRequest;
 import com.bkash.bkash_clone.dto.SignUpRequest;
@@ -11,6 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -48,9 +49,22 @@ public class AuthController {
         try {
             String phoneNumber = authentication.getName();
             UserDTO user = authService.getUserByPhone(phoneNumber);
-            return ResponseEntity.ok(user);
+
+            // ✅ ফ্রন্টএন্ডের সাথে সামঞ্জস্যপূর্ণ রেসপন্স
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", user.getId());
+            response.put("fullName", user.getFullName());
+            response.put("phoneNumber", user.getPhoneNumber());
+            response.put("email", user.getEmail());
+            response.put("balance", user.getBalance());
+           // response.put("createdAt", user.getCreatedAt());
+
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("success", "false");
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
         }
     }
 }

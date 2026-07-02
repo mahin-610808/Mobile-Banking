@@ -170,7 +170,11 @@ body {
     border-radius: 12px;
     font-size: 12px;
 }
-
+/* style.css-তে যোগ করুন */
+input:-webkit-autofill {
+    background-color: transparent !important;
+    -webkit-box-shadow: 0 0 0 1000px white inset !important;
+}
 .balance-amount {
     font-size: 42px;
     font-weight: bold;
