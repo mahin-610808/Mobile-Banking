@@ -55,6 +55,11 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private boolean phoneVerified = false;
 
+    // ✅ এই লাইনগুলো যোগ করুন (নিচের ফিল্ডগুলোর সাথে)
+    @Column(unique = true)
+    private String verificationToken;
+
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

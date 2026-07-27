@@ -27,7 +27,7 @@ public class AuthController {
     public ResponseEntity<?> signUp(@Valid @RequestBody SignUpRequest request) {
         try {
             UserDTO user = authService.registerUser(request);
-            return ResponseEntity.ok(new AuthResponse(null, "Registration successful", user));
+            return ResponseEntity.ok(new AuthResponse(null, "Registration successful. Welcome email sent!", user));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new AuthResponse(null, e.getMessage(), null));
         }
@@ -50,14 +50,12 @@ public class AuthController {
             String phoneNumber = authentication.getName();
             UserDTO user = authService.getUserByPhone(phoneNumber);
 
-            // ✅ ফ্রন্টএন্ডের সাথে সামঞ্জস্যপূর্ণ রেসপন্স
             Map<String, Object> response = new HashMap<>();
             response.put("id", user.getId());
             response.put("fullName", user.getFullName());
             response.put("phoneNumber", user.getPhoneNumber());
             response.put("email", user.getEmail());
             response.put("balance", user.getBalance());
-           // response.put("createdAt", user.getCreatedAt());
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
@@ -67,4 +65,6 @@ public class AuthController {
             return ResponseEntity.badRequest().body(errorResponse);
         }
     }
+
+    // ❌ Verification Endpoint আর দরকার নেই
 }

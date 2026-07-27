@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPhoneNumber(String phoneNumber);
     Optional<User> findByEmail(String email);
+    // ✅ নতুন মেথড যোগ করুন
+    Optional<User> findByVerificationToken(String verificationToken);
     boolean existsByPhoneNumber(String phoneNumber);
     boolean existsByEmail(String email);
 }
