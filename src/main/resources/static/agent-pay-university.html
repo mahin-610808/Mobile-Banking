@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent - University Bill Payment</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/agent-dashboard.html'">
+            <span class="brand-icon">🏢</span>
+            <span class="brand-text">wallet Agent</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">Agent</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/agent-dashboard.html'" class="back-btn">← Back</button>
+        <h2>🎓 University Bill Payment</h2>
+    </div>
+
+    <div class="transaction-card">
+        <div class="card-body">
+            <div class="cashin-info">
+                <div class="info-icon">🎓</div>
+                <p>Pay University Bill via Agent</p>
+                <span style="font-size:12px;color:#888;">Commission: 0.5%</span>
+            </div>
+
+            <div class="form-group">
+                <label>User Phone Number</label>
+                <input type="tel" id="userPhone" placeholder="01XXXXXXXXX" autocomplete="off">
+            </div>
+
+            <!-- ✅ Searchable University Selection -->
+            <div class="form-group">
+                <label>Search University</label>
+                <input type="text" id="universitySearch" placeholder="Type to search university..." onkeyup="filterUniversities()" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label>Select University</label>
+                <select id="university" size="5" style="height: 120px;">
+                    <option value="">-- Select University --</option>
+                    <option value="NUB">Northern University Bangladesh</option>
+                    <option value="DU">University of Dhaka</option>
+                    <option value="BUET">Bangladesh University of Engineering and Technology</option>
+                    <option value="JU">Jahangirnagar University</option>
+                    <option value="RU">University of Rajshahi</option>
+                    <option value="CU">University of Chittagong</option>
+                    <option value="SUST">Shahjalal University of Science and Technology</option>
+                    <option value="NSU">North South University</option>
+                    <option value="BRAC">BRAC University</option>
+                    <option value="AIUB">American International University-Bangladesh</option>
+                    <option value="IUB">Independent University, Bangladesh</option>
+                    <option value="EWU">East West University</option>
+                    <option value="UIU">United International University</option>
+                    <option value="AUST">Ahsanullah University of Science and Technology</option>
+                    <option value="Daffodil">Daffodil International University</option>
+                    <option value="MIST">Military Institute of Science and Technology</option>
+                    <option value="KUET">Khulna University of Engineering and Technology</option>
+                    <option value="RUET">Rajshahi University of Engineering and Technology</option>
+                    <option value="CUET">Chittagong University of Engineering and Technology</option>
+                    <option value="MBSTU">Mawlana Bhashani Science and Technology University</option>
+                    <option value="HSTU">Hajee Mohammad Danesh Science and Technology University</option>
+                    <option value="BSMRSTU">Bangabandhu Sheikh Mujibur Rahman Science and Technology University</option>
+                    <option value="PUST">Pabna University of Science and Technology</option>
+                    <option value="JKKNIU">Jagannath University</option>
+                    <option value="KNU">Khulna University</option>
+                    <option value="BM">Begum Rokeya University, Rangpur</option>
+                    <option value="IU">Islamic University, Kushtia</option>
+                    <option value="CUFL">University of Chittagong (Faculty of Law)</option>
+                    <option value="BSMMU">Bangabandhu Sheikh Mujib Medical University</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Student ID / Reference Number</label>
+                <input type="text" id="reference" placeholder="Enter student ID or reference" autocomplete="off">
+            </div>
+
+            <div class="amount-display">
+                <label>Amount (BDT)</label>
+                <input type="number" id="billAmount" placeholder="0.00" min="1" step="0.01" autocomplete="off">
+                <span class="fee-hint">Fee: 1% (Min ৳1)</span>
+            </div>
+
+            <div class="form-group" style="position: relative;">
+                <label>Your PIN (Agent)</label>
+                <input type="password" id="agentPin" placeholder="****" maxlength="4" class="password-input" autocomplete="off">
+                <button type="button" onclick="togglePassword('agentPin')" class="password-toggle">Show</button>
+            </div>
+
+            <div class="transaction-summary">
+                <div class="summary-row">
+                    <span>Amount</span>
+                    <span>৳<span id="summaryAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>Fee</span>
+                    <span>৳<span id="summaryFee">0.00</span></span>
+                </div>
+                <div class="summary-row total">
+                    <span>Total Deduction</span>
+                    <span>৳<span id="summaryTotal">0.00</span></span>
+                </div>
+            </div>
+
+            <button onclick="handlePayUniversityBill()" class="btn btn-primary btn-block">
+                Pay University Bill
+            </button>
+
+            <div id="message" class="message-container"></div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const user = localStorage.getItem('bkash_user');
+        if (user) {
+            const userData = JSON.parse(user);
+            document.getElementById('userName').textContent = userData.fullName || 'Agent';
+            document.getElementById('navBalance').textContent = (userData.balance || 0).toFixed(2);
+        }
+    });
+
+    // ✅ Searchable University Filter
+    function filterUniversities() {
+        const searchTerm = document.getElementById('universitySearch').value.toLowerCase();
+        const select = document.getElementById('university');
+        const options = select.options;
+
+        // Show/hide based on search
+        for (let i = 0; i < options.length; i++) {
+            const text = options[i].text.toLowerCase();
+            const value = options[i].value.toLowerCase();
+            if (text.includes(searchTerm) || value.includes(searchTerm) || searchTerm === '') {
+                options[i].style.display = '';
+            } else {
+                options[i].style.display = 'none';
+            }
+        }
+
+        // Reset selection if hidden
+        if (select.selectedIndex >= 0 && options[select.selectedIndex].style.display === 'none') {
+            select.value = '';
+        }
+    }
+
+    function togglePassword(inputId) {
+        const input = document.getElementById(inputId);
+        const toggleBtn = event.target;
+        if (input.type === 'password') {
+            input.type = 'text';
+            toggleBtn.textContent = 'Hide';
+        } else {
+            input.type = 'password';
+            toggleBtn.textContent = 'Show';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const amountInput = document.getElementById('billAmount');
+        if (amountInput) {
+            amountInput.addEventListener('input', function() {
+                const amount = parseFloat(this.value) || 0;
+                const fee = amount * 0.01;
+                const total = amount + fee;
+                document.getElementById('summaryAmount').textContent = amount.toFixed(2);
+                document.getElementById('summaryFee').textContent = fee.toFixed(2);
+                document.getElementById('summaryTotal').textContent = total.toFixed(2);
+            });
+        }
+    });
+
+    async function handlePayUniversityBill() {
+        const userPhone = document.getElementById('userPhone').value.trim();
+        const amount = parseFloat(document.getElementById('billAmount').value);
+        const university = document.getElementById('university').value;
+        const reference = document.getElementById('reference').value.trim();
+        const pin = document.getElementById('agentPin').value.trim();
+
+        if (!userPhone || !amount || !university || !reference || !pin) {
+            showMessage('Please fill in all fields', 'error', 'message');
+            return;
+        }
+
+        if (amount <= 0) {
+            showMessage('Amount must be greater than 0', 'error', 'message');
+            return;
+        }
+
+        try {
+            const result = await apiCall('/agent/pay-university-bill', 'POST', {
+                userPhone: userPhone,
+                amount: amount,
+                university: university,
+                reference: reference,
+                pin: pin
+            });
+
+            showMessage(`✅ University bill paid successfully! ৳${amount.toFixed(2)}`, 'success', 'message');
+            setTimeout(() => window.location.href = '/agent-dashboard.html', 2000);
+        } catch (error) {
+            showMessage(error.message, 'error', 'message');
+        }
+    }
+</script>
+</body>
+</html>

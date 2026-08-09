@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,16 +30,12 @@ public class TransactionController {
     public ResponseEntity<?> sendMoney(Authentication authentication,
                                        @RequestBody TransactionRequest request) {
         try {
-            // ✅ Authentication চেক করুন
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
-            logger.info("Send Money - User: {}, Amount: {}", userPhone, request.getAmount());
+            logger.info("Send Money - User: {}, Receiver: {}, Amount: {}", userPhone, request.getReceiverPhone(), request.getAmount());
 
             Transaction transaction = transactionService.sendMoney(userPhone, request);
 
@@ -50,28 +47,27 @@ public class TransactionController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.error("Send Money Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
+    // ✅ Cash Out - Agent Phone সহ
     @PostMapping("/cashout")
     public ResponseEntity<?> cashOut(Authentication authentication,
-                                     @RequestBody TransactionRequest request) {
+                                     @RequestBody Map<String, Object> request) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
-            logger.info("Cash Out - User: {}, Amount: {}", userPhone, request.getAmount());
+            String agentPhone = (String) request.get("agentPhone");
+            BigDecimal amount = new BigDecimal(request.get("amount").toString());
+            String pin = (String) request.get("pin");
 
-            Transaction transaction = transactionService.cashOut(userPhone, request);
+            logger.info("Cash Out - User: {}, Agent: {}, Amount: {}", userPhone, agentPhone, amount);
+
+            Transaction transaction = transactionService.cashOut(userPhone, agentPhone, amount, pin);
 
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
@@ -81,10 +77,7 @@ public class TransactionController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.error("Cash Out Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -92,18 +85,12 @@ public class TransactionController {
     public ResponseEntity<?> cashIn(Authentication authentication,
                                     @RequestBody TransactionRequest request) {
         try {
-            // ✅ Authentication চেক করুন
             if (authentication == null || !authentication.isAuthenticated()) {
-                logger.warn("Cash In - Authentication is null or not authenticated!");
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated. Please login again.");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
             logger.info("Cash In - User: {}, Amount: {}", userPhone, request.getAmount());
-            logger.info("Cash In - Request: {}", request);
 
             Transaction transaction = transactionService.cashIn(userPhone, request);
 
@@ -112,15 +99,10 @@ public class TransactionController {
             response.put("message", "Cash in successful");
             response.put("transaction", transaction);
 
-            logger.info("Cash In Successful - Transaction: {}", transaction);
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
             logger.error("Cash In Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -129,14 +111,11 @@ public class TransactionController {
                                             @RequestBody TransactionRequest request) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
-            logger.info("Recharge - User: {}, Amount: {}", userPhone, request.getAmount());
+            logger.info("Recharge - User: {}, Phone: {}, Amount: {}", userPhone, request.getReceiverPhone(), request.getAmount());
 
             Transaction transaction = transactionService.mobileRecharge(userPhone, request);
 
@@ -148,10 +127,7 @@ public class TransactionController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.error("Recharge Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -160,10 +136,7 @@ public class TransactionController {
                                          @RequestBody TransactionRequest request) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
@@ -179,10 +152,7 @@ public class TransactionController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.error("Payment Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -190,10 +160,7 @@ public class TransactionController {
     public ResponseEntity<?> getTransactionHistory(Authentication authentication) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
@@ -201,10 +168,7 @@ public class TransactionController {
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
             logger.error("History Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -212,10 +176,7 @@ public class TransactionController {
     public ResponseEntity<?> getSentTransactions(Authentication authentication) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
@@ -223,10 +184,7 @@ public class TransactionController {
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
             logger.error("Sent Transactions Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -234,10 +192,7 @@ public class TransactionController {
     public ResponseEntity<?> getReceivedTransactions(Authentication authentication) {
         try {
             if (authentication == null || !authentication.isAuthenticated()) {
-                Map<String, Object> errorResponse = new HashMap<>();
-                errorResponse.put("success", false);
-                errorResponse.put("message", "User not authenticated");
-                return ResponseEntity.status(401).body(errorResponse);
+                return ResponseEntity.status(401).body("User not authenticated");
             }
 
             String userPhone = authentication.getName();
@@ -245,10 +200,7 @@ public class TransactionController {
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
             logger.error("Received Transactions Error: ", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(errorResponse);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 }

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent - Electricity Bill Payment</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/agent-dashboard.html'">
+            <span class="brand-icon">🏢</span>
+            <span class="brand-text">wallet Agent</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">Agent</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/agent-dashboard.html'" class="back-btn">← Back</button>
+        <h2>💡 Electricity Bill Payment</h2>
+    </div>
+
+    <div class="transaction-card">
+        <div class="card-body">
+            <div class="cashin-info">
+                <div class="info-icon">💡</div>
+                <p>Pay Electricity Bill via Agent</p>
+                <span style="font-size:12px;color:#888;">Commission: 0.5%</span>
+            </div>
+
+            <div class="form-group">
+                <label>User Phone Number</label>
+                <input type="tel" id="userPhone" placeholder="01XXXXXXXXX" autocomplete="off">
+            </div>
+
+            <!-- ✅ Electricity Company Selection -->
+            <div class="form-group">
+                <label>Electricity Company</label>
+                <select id="electricityCompany" onchange="updateElectricityFields()">
+                    <option value="">Select Electricity Company</option>
+                    <option value="DESCO">DESCO (Dhaka)</option>
+                    <option value="DPDC">DPDC (Dhaka)</option>
+                    <option value="BREB">BREB (Rural)</option>
+                    <option value="KESC">KESC (Khulna)</option>
+                    <option value="REB">REB (Rural)</option>
+                    <option value="PBS">PBS (Palli Bidyut)</option>
+                    <option value="WZPDCL">WZPDCL (West Zone)</option>
+                    <option value="NZPDCL">NZPDCL (North Zone)</option>
+                    <option value="CZPDCL">CZPDCL (Central Zone)</option>
+                </select>
+            </div>
+
+            <!-- ✅ Bill Type Selection -->
+            <div class="form-group">
+                <label>Bill Type</label>
+                <select id="billType">
+                    <option value="POSTPAID">Postpaid</option>
+                    <option value="PREPAID">Prepaid</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Customer / Meter Number</label>
+                <input type="text" id="reference" placeholder="Enter meter or customer number" autocomplete="off">
+            </div>
+
+            <div class="amount-display">
+                <label>Amount (BDT)</label>
+                <input type="number" id="billAmount" placeholder="0.00" min="1" step="0.01" autocomplete="off">
+                <span class="fee-hint">Fee: 1% (Min ৳1)</span>
+            </div>
+
+            <div class="form-group" style="position: relative;">
+                <label>Your PIN (Agent)</label>
+                <input type="password" id="agentPin" placeholder="****" maxlength="4" class="password-input" autocomplete="off">
+                <button type="button" onclick="togglePassword('agentPin')" class="password-toggle">Show</button>
+            </div>
+
+            <div class="transaction-summary">
+                <div class="summary-row">
+                    <span>Amount</span>
+                    <span>৳<span id="summaryAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>Fee</span>
+                    <span>৳<span id="summaryFee">0.00</span></span>
+                </div>
+                <div class="summary-row total">
+                    <span>Total Deduction</span>
+                    <span>৳<span id="summaryTotal">0.00</span></span>
+                </div>
+            </div>
+
+            <button onclick="handlePayElectricityBill()" class="btn btn-primary btn-block">
+                Pay Electricity Bill
+            </button>
+
+            <div id="message" class="message-container"></div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const user = localStorage.getItem('bkash_user');
+        if (user) {
+            const userData = JSON.parse(user);
+            document.getElementById('userName').textContent = userData.fullName || 'Agent';
+            document.getElementById('navBalance').textContent = (userData.balance || 0).toFixed(2);
+        }
+        updateElectricityFields();
+    });
+
+    function updateElectricityFields() {
+        const company = document.getElementById('electricityCompany').value;
+        const refInput = document.getElementById('reference');
+        const companies = {
+            'DESCO': 'Enter DESCO customer number (e.g., DESCO-12345)',
+            'DPDC': 'Enter DPDC meter number',
+            'BREB': 'Enter BREB account number',
+            'KESC': 'Enter KESC customer ID',
+            'REB': 'Enter REB meter number',
+            'PBS': 'Enter PBS customer number',
+            'WZPDCL': 'Enter WZPDCL account number',
+            'NZPDCL': 'Enter NZPDCL meter number',
+            'CZPDCL': 'Enter CZPDCL customer ID'
+        };
+        refInput.placeholder = companies[company] || 'Enter meter or customer number';
+    }
+
+    function togglePassword(inputId) {
+        const input = document.getElementById(inputId);
+        const toggleBtn = event.target;
+        if (input.type === 'password') {
+            input.type = 'text';
+            toggleBtn.textContent = 'Hide';
+        } else {
+            input.type = 'password';
+            toggleBtn.textContent = 'Show';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const amountInput = document.getElementById('billAmount');
+        if (amountInput) {
+            amountInput.addEventListener('input', function() {
+                const amount = parseFloat(this.value) || 0;
+                const fee = amount * 0.01;
+                const total = amount + fee;
+                document.getElementById('summaryAmount').textContent = amount.toFixed(2);
+                document.getElementById('summaryFee').textContent = fee.toFixed(2);
+                document.getElementById('summaryTotal').textContent = total.toFixed(2);
+            });
+        }
+    });
+
+    async function handlePayElectricityBill() {
+        const userPhone = document.getElementById('userPhone').value.trim();
+        const amount = parseFloat(document.getElementById('billAmount').value);
+        const company = document.getElementById('electricityCompany').value;
+        const billType = document.getElementById('billType').value;
+        const reference = document.getElementById('reference').value.trim();
+        const pin = document.getElementById('agentPin').value.trim();
+
+        if (!userPhone || !amount || !company || !reference || !pin) {
+            showMessage('Please fill in all fields', 'error', 'message');
+            return;
+        }
+
+        if (amount <= 0) {
+            showMessage('Amount must be greater than 0', 'error', 'message');
+            return;
+        }
+
+        try {
+            const result = await apiCall('/agent/pay-electricity-bill', 'POST', {
+                userPhone: userPhone,
+                amount: amount,
+                company: company,
+                billType: billType,
+                reference: reference,
+                pin: pin
+            });
+
+            showMessage(`✅ Electricity bill paid successfully! ৳${amount.toFixed(2)}`, 'success', 'message');
+            setTimeout(() => window.location.href = '/agent-dashboard.html', 2000);
+        } catch (error) {
+            showMessage(error.message, 'error', 'message');
+        }
+    }
+</script>
+</body>
+</html>

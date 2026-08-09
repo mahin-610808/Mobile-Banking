@@ -34,7 +34,6 @@ body {
     flex-wrap: wrap;
 }
 
-/* Password Toggle Button ekhan theke suru new update*/
 .password-toggle {
     position: absolute;
     right: 12px;
@@ -60,11 +59,9 @@ body {
     transform: scale(0.95);
 }
 
-/* PIN ফিল্ডের রাইট প্যাডিং */
 .password-input {
     padding-right: 60px !important;
 }
-/* new update ei porjonto */
 
 .nav-brand {
     display: flex;
@@ -202,11 +199,12 @@ body {
     border-radius: 12px;
     font-size: 12px;
 }
-/* style.css-তে যোগ করুন */
+
 input:-webkit-autofill {
     background-color: transparent !important;
     -webkit-box-shadow: 0 0 0 1000px white inset !important;
 }
+
 .balance-amount {
     font-size: 42px;
     font-weight: bold;
@@ -686,6 +684,51 @@ input:-webkit-autofill {
 
 .empty-state-icon { font-size: 48px; display: block; margin-bottom: 10px; }
 
+/* ===== AGENT DASHBOARD STYLES ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    text-align: center;
+}
+
+.stat-label {
+    display: block;
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* Agent Badge */
+.agent-badge {
+    background: #00bcd4;
+    color: white;
+    padding: 2px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Transaction Status */
+.status-completed { color: #4caf50; }
+.status-pending { color: #ff9800; }
+.status-failed { color: #f44336; }
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
     .action-grid { grid-template-columns: repeat(3, 1fr); }
@@ -696,6 +739,7 @@ input:-webkit-autofill {
     .profile-info { grid-template-columns: 1fr; }
     .operator-icons { grid-template-columns: repeat(2, 1fr); }
     .transaction-header { flex-direction: column; align-items: flex-start; gap: 5px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 480px) {
@@ -704,4 +748,5 @@ input:-webkit-autofill {
     .transaction-card { padding: 18px; }
     .history-filters { gap: 5px; }
     .filter-btn { padding: 6px 12px; font-size: 12px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
 }

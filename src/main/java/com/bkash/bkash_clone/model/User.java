@@ -1,9 +1,7 @@
 package com.bkash.bkash_clone.model;
 
-
-
 import jakarta.persistence.*;
-        import lombok.Data;
+import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
@@ -50,15 +48,26 @@ public class User implements UserDetails {
     private boolean active = true;
 
     @Column(nullable = false)
-    private boolean emailVerified = false;
+    private boolean emailVerified = true;
 
     @Column(nullable = false)
     private boolean phoneVerified = false;
 
-    // ✅ এই লাইনগুলো যোগ করুন (নিচের ফিল্ডগুলোর সাথে)
+    // ✅ Agent ফিল্ড
+    @Column(nullable = false)
+    private String userType = "USER";
+
+    private String businessName;
+    private String nidNumber;
+    private BigDecimal agentCommission = BigDecimal.ZERO;
+    private BigDecimal totalEarnings = BigDecimal.ZERO;
+
     @Column(unique = true)
     private String verificationToken;
 
+    // ✅ Forgot PIN OTP ফিল্ড
+    private String resetOtp;
+    private LocalDateTime otpExpiry;
 
     @PrePersist
     protected void onCreate() {

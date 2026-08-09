@@ -10,6 +10,12 @@ async function handleSendMoney() {
         return;
     }
 
+    // ✅ Negative Amount Check
+    if (amount <= 0) {
+        showMessage('Amount must be greater than 0', 'error');
+        return;
+    }
+
     try {
         await apiCall('/transactions/send', 'POST', {
             receiverPhone: receiver,
@@ -27,16 +33,24 @@ async function handleSendMoney() {
 
 // Cash Out
 async function handleCashOut() {
+    const agentPhone = document.getElementById('agentPhone').value.trim();
     const amount = parseFloat(document.getElementById('cashoutAmount').value);
     const pin = document.getElementById('cashoutPin').value.trim();
 
-    if (!amount || !pin) {
-        showMessage('Please fill in all fields', 'error');
+    if (!agentPhone || !amount || !pin) {
+        showMessage('Please fill in all fields (Agent Phone, Amount, PIN)', 'error');
+        return;
+    }
+
+    // ✅ Negative Amount Check
+    if (amount <= 0) {
+        showMessage('Amount must be greater than 0', 'error');
         return;
     }
 
     try {
         await apiCall('/transactions/cashout', 'POST', {
+            agentPhone: agentPhone,
             amount: amount,
             pin: pin
         });
@@ -48,26 +62,42 @@ async function handleCashOut() {
     }
 }
 
-// Cash In
-async function handleCashIn() {
+// Cash In (Agent)
+async function handleAgentCashIn() {
+    const userPhone = document.getElementById('userPhone').value.trim();
     const amount = parseFloat(document.getElementById('cashinAmount').value);
-    const pin = document.getElementById('cashinPin').value.trim();
+    const pin = document.getElementById('agentPin').value.trim();
 
-    if (!amount || !pin) {
-        showMessage('Please fill in all fields', 'error');
+    if (!userPhone || !amount || !pin) {
+        showMessage('Please fill in all fields (User Phone, Amount, PIN)', 'error', 'message');
+        return;
+    }
+
+    // ✅ Negative Amount Check
+    if (amount <= 0) {
+        showMessage('Amount must be greater than 0', 'error', 'message');
         return;
     }
 
     try {
-        await apiCall('/transactions/cashin', 'POST', {
+        const token = localStorage.getItem('bkash_token');
+        if (!token) {
+            showMessage('Please login again', 'error', 'message');
+            window.location.href = '/';
+            return;
+        }
+
+        const result = await apiCall('/agent/cashin', 'POST', {
+            userPhone: userPhone,
             amount: amount,
             pin: pin
         });
 
-        showMessage(`Cash in successful! ৳${amount.toFixed(2)}`, 'success');
-        setTimeout(() => window.location.href = '/dashboard.html', 1500);
+        showMessage(`✅ Cash In successful! ৳${amount.toFixed(2)} added to user`, 'success', 'message');
+        setTimeout(() => window.location.href = '/agent-dashboard.html', 2000);
     } catch (error) {
-        showMessage(error.message, 'error');
+        console.error('❌ Cash In Error:', error);
+        showMessage(error.message, 'error', 'message');
     }
 }
 
@@ -79,6 +109,12 @@ async function handleRecharge() {
 
     if (!phone || !amount || !pin) {
         showMessage('Please fill in all fields', 'error');
+        return;
+    }
+
+    // ✅ Negative Amount Check
+    if (amount <= 0) {
+        showMessage('Amount must be greater than 0', 'error');
         return;
     }
 
@@ -106,6 +142,12 @@ async function handlePayment() {
 
     if (!merchant || !amount || !pin) {
         showMessage('Please fill in all fields', 'error');
+        return;
+    }
+
+    // ✅ Negative Amount Check
+    if (amount <= 0) {
+        showMessage('Amount must be greater than 0', 'error');
         return;
     }
 
@@ -247,27 +289,20 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
 function updateSummary(inputId) {
     const amount = parseFloat(document.getElementById(inputId)?.value) || 0;
 
     let feeRate = 0;
     if (inputId === 'sendAmount' || inputId === 'paymentAmount') feeRate = 0.01;
     else if (inputId === 'cashoutAmount') feeRate = 0.005;
-    else if (inputId === 'rechargeAmount') feeRate = 0;      // ✅ 0% (ফ্রি)
-    else if (inputId === 'cashinAmount') feeRate = 0;        // ✅ 0% (ফ্রি)
+    else if (inputId === 'rechargeAmount') feeRate = 0;
+    else if (inputId === 'cashinAmount') feeRate = 0;
 
     let fee = amount * feeRate;
-
-    // ফি মিনিমাম চেক (রিচার্জের জন্য নয়)
-    if (inputId !== 'rechargeAmount' && inputId !== 'cashinAmount') {
-        if (fee > 0 && fee < 1) fee = 1;
-        if (inputId === 'cashoutAmount' && fee > 0 && fee < 0.50) fee = 0.50;
-    }
-
-    // রিচার্জ ও ক্যাশ ইন এর জন্য ফি ০
-    if (inputId === 'rechargeAmount' || inputId === 'cashinAmount') {
-        fee = 0;
-    }
+    if (fee > 0 && fee < 1) fee = 1;
+    if (inputId === 'cashoutAmount' && fee > 0 && fee < 0.50) fee = 0.50;
+    if (inputId === 'cashinAmount') fee = 0;
 
     const total = amount + fee;
 

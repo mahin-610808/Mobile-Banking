@@ -27,19 +27,39 @@ public class AuthController {
     public ResponseEntity<?> signUp(@Valid @RequestBody SignUpRequest request) {
         try {
             UserDTO user = authService.registerUser(request);
-            return ResponseEntity.ok(new AuthResponse(null, "Registration successful. Welcome email sent!", user));
+            String message = "Registration successful. ";
+            if ("AGENT".equals(request.getUserType())) {
+                message += "Agent account created successfully!";
+            } else {
+                message += "Welcome to bKash!";
+            }
+            return ResponseEntity.ok(new AuthResponse(null, message, user));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new AuthResponse(null, e.getMessage(), null));
         }
     }
 
     @PostMapping("/signin")
-    public ResponseEntity<?> signIn(@RequestBody SignInRequest request) {
+    public ResponseEntity<?> signIn(@RequestBody Map<String, String> request) {
         try {
-            String token = authService.authenticateUser(request.getPhoneNumber(), request.getPin());
-            UserDTO user = authService.getUserByPhone(request.getPhoneNumber());
-            return ResponseEntity.ok(new AuthResponse(token, "Login successful", user));
+            String phoneNumber = request.get("phoneNumber");
+            String pin = request.get("pin");
+            String userType = request.getOrDefault("userType", "USER"); // ✅ User Type নিন
+
+            System.out.println("📞 Login Request - Phone: " + phoneNumber + ", Type: " + userType);
+
+            String token = authService.authenticateUser(phoneNumber, pin, userType);
+            UserDTO user = authService.getUserByPhone(phoneNumber);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("token", token);
+            response.put("message", "Login successful");
+            response.put("user", user);
+            response.put("userType", user.getUserType());
+
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
+            System.err.println("❌ Login Error: " + e.getMessage());
             return ResponseEntity.badRequest().body(new AuthResponse(null, e.getMessage(), null));
         }
     }
@@ -56,6 +76,7 @@ public class AuthController {
             response.put("phoneNumber", user.getPhoneNumber());
             response.put("email", user.getEmail());
             response.put("balance", user.getBalance());
+            response.put("userType", user.getUserType());
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
@@ -66,5 +87,50 @@ public class AuthController {
         }
     }
 
-    // ❌ Verification Endpoint আর দরকার নেই
+    // ==================== FORGOT PIN API ====================
+
+    @PostMapping("/forgot-pin")
+    public ResponseEntity<?> forgotPin(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            System.out.println("📧 Forgot PIN request for email: " + email);
+            authService.sendOtpForPinReset(email);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "OTP sent to your registered email");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            System.err.println("❌ Forgot PIN Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            String otp = request.get("otp");
+            boolean isValid = authService.verifyOtp(email, otp);
+            Map<String, Object> response = new HashMap<>();
+            response.put("valid", isValid);
+            response.put("message", "OTP verified successfully");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/reset-pin")
+    public ResponseEntity<?> resetPin(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            String otp = request.get("otp");
+            String newPin = request.get("newPin");
+            authService.resetPin(email, otp, newPin);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "PIN reset successfully");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

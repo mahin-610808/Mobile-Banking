@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wallet - Agent Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/agent-dashboard.html'">
+            <span class="brand-icon">🏢</span>
+            <span class="brand-text">wallet Agent</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">Agent</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="dashboard-container">
+    <!-- Balance Card -->
+    <div class="balance-card">
+        <div class="balance-header">
+            <span class="balance-label">Agent Balance</span>
+            <span class="balance-currency">BDT</span>
+        </div>
+        <div class="balance-amount">৳<span id="agentBalance">0.00</span></div>
+        <div class="balance-actions">
+            <!-- ✅ Add Balance বাটন সরানো হয়েছে -->
+            <button onclick="window.location.href='/agent-cash-in.html'" class="btn btn-success btn-sm">
+                💰 Cash In
+            </button>
+        </div>
+    </div>
+
+    <!-- Agent Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Total Earnings</span>
+            <span class="stat-value" id="totalEarnings">৳0.00</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Transactions</span>
+            <span class="stat-value" id="totalTransactions">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Commission Rate</span>
+            <span class="stat-value" id="commissionRate">0.5%</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Rating</span>
+            <span class="stat-value" id="agentRating">⭐ 0.0</span>
+        </div>
+    </div>
+
+    <!-- Agent Services -->
+    <div class="quick-actions">
+        <h3>Agent Services</h3>
+        <div class="action-grid">
+            <div class="action-item" onclick="window.location.href='/agent-cash-in.html'">
+                <div class="action-icon">💰</div>
+                <span class="action-label">Cash In</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/agent-pay-gas.html'">
+                <div class="action-icon">🔥</div>
+                <span class="action-label">Gas Bill</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/agent-pay-electricity.html'">
+                <div class="action-icon">💡</div>
+                <span class="action-label">Electricity Bill</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/agent-pay-university.html'">
+                <div class="action-icon">🎓</div>
+                <span class="action-label">University Bill</span>
+            </div>
+            <div class="action-item" onclick="window.location.href='/agent-transactions.html'">
+                <div class="action-icon">📊</div>
+                <span class="action-label">History</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="recent-transactions">
+        <div class="section-header">
+            <h3>Recent Transactions</h3>
+            <a href="/agent-transactions.html" class="view-all">View All →</a>
+        </div>
+        <div id="recentTransactions" class="transaction-list">
+            <div class="loading-spinner">Loading...</div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/agent-dashboard.js"></script>
+</body>
+</html>

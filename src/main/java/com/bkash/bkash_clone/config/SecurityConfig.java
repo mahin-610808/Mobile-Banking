@@ -35,7 +35,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // ✅ CORS যোগ করুন
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -43,7 +43,11 @@ public class SecurityConfig {
                         .requestMatchers("/", "/index.html", "/dashboard.html", "/send-money.html",
                                 "/cash-out.html", "/cash-in.html", "/recharge.html",
                                 "/payment.html", "/history.html", "/profile.html",
+                                "/agent-dashboard.html", "/agent-cash-in.html",
+                                "/agent-pay-gas.html", "/agent-pay-electricity.html",
+                                "/agent-pay-university.html", "/agent-transactions.html",
                                 "/css/**", "/js/**").permitAll()
+                        .requestMatchers("/api/agent/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .userDetailsService(customUserDetailsService)
@@ -52,14 +56,14 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ✅ CORS Configuration Source - এই মেথডটি যোগ করুন
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("*"));  // সব Origin থেকে অনুমতি
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:8086", "http://127.0.0.1:8086"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setAllowCredentials(false);
+        configuration.setAllowCredentials(true);
+        configuration.setExposedHeaders(Arrays.asList("Authorization"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

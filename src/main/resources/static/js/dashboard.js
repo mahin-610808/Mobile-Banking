@@ -12,6 +12,12 @@ function loadUserInfo() {
         document.getElementById('balance').textContent = user.balance.toFixed(2);
         document.getElementById('navBalance').textContent = user.balance.toFixed(2);
 
+        // ✅ User Type চেক করুন (Agent হলে Agent Dashboard এ পাঠান)
+        if (user.userType === 'AGENT') {
+            window.location.href = '/agent-dashboard.html';
+            return;
+        }
+
         // Profile page
         if (document.getElementById('profileName')) {
             document.getElementById('profileName').textContent = user.fullName;

@@ -12,6 +12,8 @@ public class SignUpRequest {
     @Pattern(regexp = "^01[3-9]\\d{8}$", message = "Invalid phone number")
     private String phoneNumber;
 
+    // ✅ Email - এখন Required
+    @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
     private String email;
 
@@ -23,4 +25,10 @@ public class SignUpRequest {
     @Size(min = 4, max = 4, message = "PIN must be 4 digits")
     @Pattern(regexp = "\\d{4}", message = "PIN must be 4 digits")
     private String pin;
+
+    //new add
+    // ✅ Agent ফিল্ড
+    private String userType = "USER";
+    private String businessName;
+    private String nidNumber;
 }

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent - Transaction History</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/agent-dashboard.html'">
+            <span class="brand-icon">🏢</span>
+            <span class="brand-text">wallet Agent</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">Agent</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/agent-dashboard.html'" class="back-btn">← Back</button>
+        <h2>📊 Transaction History</h2>
+    </div>
+
+    <div class="history-card">
+        <div class="card-body">
+            <!-- Filter Buttons -->
+            <div class="history-filters">
+                <button onclick="loadAgentHistory('all')" class="filter-btn active" data-filter="all">All</button>
+                <button onclick="loadAgentHistory('CASH_IN')" class="filter-btn" data-filter="CASH_IN">Cash In</button>
+                <button onclick="loadAgentHistory('CASH_OUT')" class="filter-btn" data-filter="CASH_OUT">Cash Out</button>
+                <button onclick="loadAgentHistory('GAS_BILL')" class="filter-btn" data-filter="GAS_BILL">Gas Bill</button>
+                <button onclick="loadAgentHistory('ELECTRICITY_BILL')" class="filter-btn" data-filter="ELECTRICITY_BILL">Electricity Bill</button>
+                <button onclick="loadAgentHistory('UNIVERSITY_BILL')" class="filter-btn" data-filter="UNIVERSITY_BILL">University Bill</button>
+            </div>
+
+            <div id="transactionList" class="transaction-list">
+                <div class="loading-spinner">Loading transactions...</div>
+            </div>
+
+            <div class="pagination">
+                <button onclick="previousPage()" class="page-btn">← Previous</button>
+                <span id="pageInfo">Page 1 of 1</span>
+                <button onclick="nextPage()" class="page-btn">Next →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let currentFilter = 'all';
+    let allTransactions = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const user = localStorage.getItem('bkash_user');
+        if (user) {
+            const userData = JSON.parse(user);
+            document.getElementById('userName').textContent = userData.fullName || 'Agent';
+            document.getElementById('navBalance').textContent = (userData.balance || 0).toFixed(2);
+        }
+        loadAgentHistory('all');
+    });
+
+    async function loadAgentHistory(filter = 'all', page = 1) {
+        currentFilter = filter;
+        currentPage = page;
+        const container = document.getElementById('transactionList');
+        container.innerHTML = '<div class="loading-spinner">Loading...</div>';
+
+        // Update filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.dataset.filter === filter) {
+                btn.classList.add('active');
+            }
+        });
+
+        try {
+            const transactions = await apiCall('/agent/transactions', 'GET');
+            allTransactions = transactions;
+
+            // Filter transactions
+            let filtered = transactions;
+            if (filter !== 'all') {
+                filtered = transactions.filter(t => t.transactionType === filter);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-state-icon">📭</span>
+                        <p>No transactions found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Pagination
+            const itemsPerPage = 10;
+            totalPages = Math.ceil(filtered.length / itemsPerPage);
+            const start = (page - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageItems = filtered.slice(start, end);
+
+            let html = '';
+            pageItems.forEach(t => {
+                // ✅ Transaction Type অনুযায়ী Sign এবং Color
+                let sign = '';
+                let amountClass = '';
+                let displayAmount = t.amount;
+
+                if (t.transactionType === 'CASH_IN' ||
+                    t.transactionType === 'GAS_BILL' ||
+                    t.transactionType === 'ELECTRICITY_BILL' ||
+                    t.transactionType === 'UNIVERSITY_BILL') {
+                    sign = '-';
+                    amountClass = 'negative';
+                } else if (t.transactionType === 'CASH_OUT') {
+                    sign = '+';
+                    amountClass = 'positive';
+                } else {
+                    sign = '';
+                    amountClass = '';
+                }
+
+                const absAmount = Math.abs(displayAmount);
+                const typeName = t.transactionType.replace('_', ' ');
+
+                html += `
+                    <div class="transaction-item">
+                        <div class="transaction-header">
+                            <span class="transaction-type">${typeName}</span>
+                            <span class="transaction-amount ${amountClass}">
+                                ${sign}৳${absAmount.toFixed(2)}
+                            </span>
+                        </div>
+                        <div class="transaction-details">
+                            <span>${formatDate(t.createdAt)}</span>
+                            <span class="transaction-status status-${t.status.toLowerCase()}">${t.status}</span>
+                            ${t.commission > 0 ? `<span>Commission: ৳${t.commission.toFixed(2)}</span>` : ''}
+                            ${t.fee > 0 ? `<span>Fee: ৳${t.fee.toFixed(2)}</span>` : ''}
+                        </div>
+                        ${t.description ? `<div style="font-size:13px;color:#888;margin-top:5px;">${t.description}</div>` : ''}
+                        ${t.reference ? `<div style="font-size:12px;color:#999;margin-top:3px;">Ref: ${t.reference}</div>` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            updatePagination();
+
+        } catch (error) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <span class="empty-state-icon">⚠️</span>
+                    <p>Error loading transactions</p>
+                </div>
+            `;
+        }
+    }
+
+    function updatePagination() {
+        const pageInfo = document.getElementById('pageInfo');
+        const prevBtn = document.querySelector('.page-btn:first-child');
+        const nextBtn = document.querySelector('.page-btn:last-child');
+
+        if (pageInfo) pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = currentPage === 1;
+        if (nextBtn) nextBtn.disabled = currentPage === totalPages;
+    }
+
+    function previousPage() {
+        if (currentPage > 1) {
+            loadAgentHistory(currentFilter, currentPage - 1);
+        }
+    }
+
+    function nextPage() {
+        if (currentPage < totalPages) {
+            loadAgentHistory(currentFilter, currentPage + 1);
+        }
+    }
+</script>
+</body>
+</html>

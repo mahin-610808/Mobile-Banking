@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>bKash - Login</title>
+    <title>wallet - Login</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
         <div class="auth-header">
             <div class="logo">
                 <span class="logo-icon">💳</span>
-                <h1>bKash</h1>
+                <h1>wallet</h1>
             </div>
             <p class="tagline">Your Digital Financial Service</p>
         </div>
@@ -22,6 +22,20 @@
             <h2>Welcome Back</h2>
             <form autocomplete="off" onsubmit="return false;">
                 <div class="form-group">
+                    <label>Login As</label>
+                    <div style="display: flex; gap: 20px; margin-top: 5px;">
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                            <input type="radio" name="loginType" value="USER" checked>
+                            👤 User
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                            <input type="radio" name="loginType" value="AGENT">
+                            🏢 Agent
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label>Phone Number</label>
                     <input type="tel" id="signinPhone" placeholder="01XXXXXXXXX" required autocomplete="off">
                 </div>
@@ -29,10 +43,13 @@
                 <div class="form-group" style="position: relative;">
                     <label>Security PIN</label>
                     <input type="password" id="signinPin" placeholder="****" maxlength="4" required autocomplete="off" class="password-input">
-                    <button type="button" onclick="togglePassword('signinPin')" class="password-toggle">
-                        Show
-                    </button>
+                    <button type="button" onclick="togglePassword('signinPin')" class="password-toggle">Show</button>
                 </div>
+
+                <!-- Forgot PIN লিংক -->
+                <p style="text-align: right; margin-top: 5px; font-size: 13px;">
+                    <a href="#" onclick="showForgotPin()" style="color: #00bcd4; text-decoration: none;">Forgot PIN?</a>
+                </p>
 
                 <button type="button" onclick="handleSignIn()" class="btn btn-primary btn-block">
                     Sign In
@@ -44,29 +61,95 @@
             <div id="authMessage" class="message-container"></div>
         </div>
 
+        <!-- Forgot PIN Form -->
+        <div id="forgotPinForm" style="display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+            <h3 style="text-align: center; margin-bottom: 15px;">Reset PIN</h3>
+
+            <!-- Step 1: Enter Email -->
+            <div id="step1">
+                <div class="form-group">
+                    <label>Registered Email</label>
+                    <input type="email" id="forgotEmail" placeholder="your@email.com" autocomplete="off">
+                </div>
+                <button onclick="sendOtp()" class="btn btn-primary btn-block">Send OTP</button>
+            </div>
+
+            <!-- Step 2: Enter OTP -->
+            <div id="step2" style="display: none;">
+                <div class="form-group">
+                    <label>OTP Code</label>
+                    <input type="text" id="otpCode" placeholder="Enter 6-digit OTP" maxlength="6" autocomplete="off">
+                </div>
+                <button onclick="verifyOtp()" class="btn btn-primary btn-block">Verify OTP</button>
+            </div>
+
+            <!-- Step 3: New PIN + Confirm PIN -->
+            <div id="step3" style="display: none;">
+                <div class="form-group" style="position: relative;">
+                    <label>New PIN</label>
+                    <input type="password" id="newPin" placeholder="****" maxlength="4" class="password-input" autocomplete="off">
+                    <button type="button" onclick="togglePassword('newPin')" class="password-toggle">Show</button>
+                </div>
+                <div class="form-group" style="position: relative;">
+                    <label>Confirm PIN</label>
+                    <input type="password" id="confirmPin" placeholder="****" maxlength="4" class="password-input" autocomplete="off">
+                    <button type="button" onclick="togglePassword('confirmPin')" class="password-toggle">Show</button>
+                </div>
+                <button onclick="resetPin()" class="btn btn-success btn-block">Reset PIN</button>
+            </div>
+
+            <p style="text-align: center; margin-top: 10px;">
+                <a href="#" onclick="hideForgotPin()" style="color: #666;">Back to Login</a>
+            </p>
+            <div id="forgotMessage" class="message-container"></div>
+        </div>
+
         <!-- Sign Up Form -->
         <div id="signupForm" class="auth-form">
             <h2>Create Account</h2>
             <form autocomplete="off" onsubmit="return false;">
+                <div class="form-group">
+                    <label>Account Type</label>
+                    <div style="display: flex; gap: 20px; margin-top: 5px;">
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                            <input type="radio" name="userType" value="USER" checked onchange="toggleAgentFields()">
+                            👤 User
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                            <input type="radio" name="userType" value="AGENT" onchange="toggleAgentFields()">
+                            🏢 Agent
+                        </label>
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <label>Phone Number</label>
                     <input type="tel" id="signupPhone" placeholder="01XXXXXXXXX" required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label>Email</label>
-                    <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="off">
+                    <input type="email" id="signupEmail" placeholder="your@email.com" required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label>Full Name</label>
                     <input type="text" id="signupName" placeholder="Your full name" required autocomplete="off">
                 </div>
 
+                <div id="agentFields" style="display: none;">
+                    <div class="form-group">
+                        <label>Business Name</label>
+                        <input type="text" id="businessName" placeholder="Your business name" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>NID Number</label>
+                        <input type="text" id="nidNumber" placeholder="Your NID number" autocomplete="off">
+                    </div>
+                </div>
+
                 <div class="form-group" style="position: relative;">
                     <label>Security PIN</label>
                     <input type="password" id="signupPin" placeholder="****" maxlength="4" required autocomplete="off" class="password-input">
-                    <button type="button" onclick="togglePassword('signupPin')" class="password-toggle">
-                        Show
-                    </button>
+                    <button type="button" onclick="togglePassword('signupPin')" class="password-toggle">Show</button>
                 </div>
 
                 <button type="button" onclick="handleSignUp()" class="btn btn-primary btn-block">
@@ -83,18 +166,132 @@
 
 <script src="/js/utils.js"></script>
 <script src="/js/auth.js"></script>
+
 <script>
-    // Show/Hide Password টগল ফাংশন
+    function toggleAgentFields() {
+        const userType = document.querySelector('input[name="userType"]:checked').value;
+        const agentFields = document.getElementById('agentFields');
+        agentFields.style.display = userType === 'AGENT' ? 'block' : 'none';
+    }
+
     function togglePassword(inputId) {
         const input = document.getElementById(inputId);
         const toggleBtn = event.target;
-
         if (input.type === 'password') {
             input.type = 'text';
             toggleBtn.textContent = 'Hide';
         } else {
             input.type = 'password';
             toggleBtn.textContent = 'Show';
+        }
+    }
+
+    // Forgot PIN Functions
+    function showForgotPin() {
+        document.getElementById('signinForm').style.display = 'none';
+        document.getElementById('forgotPinForm').style.display = 'block';
+        document.getElementById('step1').style.display = 'block';
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('step3').style.display = 'none';
+        document.getElementById('forgotMessage').className = 'message-container';
+        document.getElementById('forgotMessage').textContent = '';
+    }
+
+    function hideForgotPin() {
+        document.getElementById('signinForm').style.display = 'block';
+        document.getElementById('forgotPinForm').style.display = 'none';
+        document.getElementById('forgotMessage').className = 'message-container';
+        document.getElementById('forgotMessage').textContent = '';
+    }
+
+    // Step 1: Send OTP
+    async function sendOtp() {
+        const email = document.getElementById('forgotEmail').value.trim();
+
+        if (!email) {
+            showMessage('Please enter your registered email', 'error', 'forgotMessage');
+            return;
+        }
+        if (!email.includes('@') || !email.includes('.')) {
+            showMessage('Please enter a valid email address', 'error', 'forgotMessage');
+            return;
+        }
+
+        try {
+            const result = await apiCall('/auth/forgot-pin', 'POST', { email: email });
+            showMessage('✅ OTP sent to your email', 'success', 'forgotMessage');
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+            localStorage.setItem('resetEmail', email);
+        } catch (error) {
+            showMessage(error.message, 'error', 'forgotMessage');
+        }
+    }
+
+    // Step 2: Verify OTP
+    async function verifyOtp() {
+        const otp = document.getElementById('otpCode').value.trim();
+        const email = localStorage.getItem('resetEmail');
+
+        if (!otp) {
+            showMessage('Please enter OTP', 'error', 'forgotMessage');
+            return;
+        }
+        if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+            showMessage('OTP must be 6 digits', 'error', 'forgotMessage');
+            return;
+        }
+
+        try {
+            const result = await apiCall('/auth/verify-otp', 'POST', { email: email, otp: otp });
+            if (result.valid === true) {
+                showMessage('✅ OTP verified! Set your new PIN.', 'success', 'forgotMessage');
+                document.getElementById('step2').style.display = 'none';
+                document.getElementById('step3').style.display = 'block';
+            } else {
+                showMessage('Invalid OTP. Please try again.', 'error', 'forgotMessage');
+            }
+        } catch (error) {
+            showMessage(error.message, 'error', 'forgotMessage');
+        }
+    }
+
+    // Step 3: Reset PIN
+    async function resetPin() {
+        const email = localStorage.getItem('resetEmail');
+        const otp = document.getElementById('otpCode').value.trim();
+        const newPin = document.getElementById('newPin').value.trim();
+        const confirmPin = document.getElementById('confirmPin').value.trim();
+
+        if (!newPin || !confirmPin) {
+            showMessage('Please enter new PIN and confirm PIN', 'error', 'forgotMessage');
+            return;
+        }
+        if (newPin.length !== 4 || !/^\d{4}$/.test(newPin)) {
+            showMessage('PIN must be 4 digits', 'error', 'forgotMessage');
+            return;
+        }
+        if (newPin !== confirmPin) {
+            showMessage('PIN and Confirm PIN do not match', 'error', 'forgotMessage');
+            return;
+        }
+
+        try {
+            const result = await apiCall('/auth/reset-pin', 'POST', {
+                email: email,
+                otp: otp,
+                newPin: newPin
+            });
+
+            showMessage('✅ PIN reset successfully! Please login.', 'success', 'forgotMessage');
+            setTimeout(() => {
+                localStorage.removeItem('resetEmail');
+                hideForgotPin();
+                document.getElementById('forgotMessage').className = 'message-container';
+                document.getElementById('forgotMessage').textContent = '';
+            }, 2000);
+        } catch (error) {
+            showMessage(error.message, 'error', 'forgotMessage');
         }
     }
 </script>

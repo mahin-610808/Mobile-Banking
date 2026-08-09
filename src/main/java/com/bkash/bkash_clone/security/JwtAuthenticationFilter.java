@@ -41,40 +41,45 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         final String authorizationHeader = request.getHeader("Authorization");
-        logger.debug("Authorization Header: {}", authorizationHeader);
+        logger.info("🔍 Authorization Header: {}", authorizationHeader);
 
         String username = null;
         String jwt = null;
 
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             jwt = authorizationHeader.substring(7);
+            logger.info("🔍 JWT Token: {}", jwt.substring(0, Math.min(jwt.length(), 30)) + "...");
+
             try {
-                // ✅ extractUsername() ব্যবহার করুন (JwtUtil-এ এই মেথড আছে)
                 username = jwtUtil.extractUsername(jwt);
-                logger.debug("Extracted Username: {}", username);
+                logger.info("✅ Extracted Username: {}", username);
             } catch (Exception e) {
-                logger.error("Error extracting username from JWT: {}", e.getMessage());
+                logger.error("❌ Error extracting username from JWT: {}", e.getMessage());
             }
+        } else {
+            logger.warn("⚠️ No Authorization header or not a Bearer token");
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
-                logger.debug("Loaded User Details: {}", userDetails.getUsername());
+                logger.info("✅ UserDetails loaded: {}", userDetails.getUsername());
 
-                // ✅ validateToken(token, username) - JwtUtil-এর মেথড অনুযায়ী
                 if (jwtUtil.validateToken(jwt, username)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
-                    logger.info("Authentication successful for user: {}", username);
+                    logger.info("✅ Authentication successful for user: {}", username);
                 } else {
-                    logger.warn("Invalid JWT token for user: {}", username);
+                    logger.warn("❌ Invalid JWT token for user: {}", username);
                 }
             } catch (Exception e) {
-                logger.error("Error authenticating user: {}", e.getMessage());
+                logger.error("❌ Error authenticating user: {}", e.getMessage());
             }
+        } else {
+            logger.info("⏭️ Skipping authentication - username: {}, existing auth: {}",
+                    username, SecurityContextHolder.getContext().getAuthentication() != null);
         }
 
         chain.doFilter(request, response);

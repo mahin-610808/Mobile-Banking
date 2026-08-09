@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>bKash - Payment</title>
+    <title>wallet - Payment</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <div class="nav-container">
         <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
             <span class="brand-icon">💳</span>
-            <span class="brand-text">bKash</span>
+            <span class="brand-text">wallet</span>
         </div>
         <div class="nav-user">
             <span id="userName" class="user-name">User</span>
@@ -33,31 +33,32 @@
                 <label>Pay To</label>
                 <select id="paymentMerchant">
                     <option value="">Select Merchant</option>
-                    <option value="GP">Grameenphone</option>
-                    <option value="BL">Banglalink</option>
-                    <option value="RB">Robi</option>
-                    <option value="TT">Teletalk</option>
-                    <option value="DESCO">DESCO</option>
-                    <option value="WASA">WASA</option>
+                    <!-- ✅ শুধু বিল পেমেন্টের Merchant -->
+                    <option value="DESCO">DESCO (Electricity)</option>
+                    <option value="WASA">WASA (Water)</option>
                     <option value="TITAS">TITAS Gas</option>
-                    <option value="DPDC">DPDC</option>
+                    <option value="DPDC">DPDC (Electricity)</option>
+                    <option value="BREB">BREB (Electricity)</option>
+                    <option value="KESC">KESC (Electricity)</option>
+                    <option value="BTCL">BTCL (Phone Bill)</option>
+                    <option value="CityCell">CityCell (Phone Bill)</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label>Customer/Account ID</label>
-                <input type="text" id="paymentReference" placeholder="Enter your account ID">
+                <input type="text" id="paymentReference" placeholder="Enter your account ID" autocomplete="off">
             </div>
 
             <div class="amount-display">
                 <label>Amount (BDT)</label>
-                <input type="number" id="paymentAmount" placeholder="0.00" min="1" step="0.01">
+                <input type="number" id="paymentAmount" placeholder="0.00" min="1" step="0.01" autocomplete="off">
                 <span class="fee-hint">Fee: 1% (Min ৳1)</span>
             </div>
 
             <div class="form-group">
                 <label>Your PIN</label>
-                <input type="password" id="paymentPin" placeholder="****" maxlength="4">
+                <input type="password" id="paymentPin" placeholder="****" maxlength="4" autocomplete="off">
             </div>
 
             <div class="transaction-summary">
@@ -83,18 +84,24 @@
         </div>
     </div>
 </div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/transactions.js"></script>
+
+<!-- ✅ Navbar আপডেটের জন্য JavaScript -->
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const user = localStorage.getItem('bkash_user');
         if (user) {
             const userData = JSON.parse(user);
-            document.getElementById('userName').textContent = userData.fullName || 'User';
-            document.getElementById('navBalance').textContent = (userData.balance || 0).toFixed(2);
+            const userNameEl = document.getElementById('userName');
+            const navBalanceEl = document.getElementById('navBalance');
+            if (userNameEl) userNameEl.textContent = userData.fullName || 'User';
+            if (navBalanceEl) navBalanceEl.textContent = (userData.balance || 0).toFixed(2);
         }
     });
 </script>
-<script src="/js/utils.js"></script>
-<script src="/js/auth.js"></script>
-<script src="/js/transactions.js"></script>
+
 </body>
 </html>

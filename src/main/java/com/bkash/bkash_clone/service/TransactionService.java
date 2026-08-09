@@ -1,37 +1,54 @@
 package com.bkash.bkash_clone.service;
 
-
-
 import com.bkash.bkash_clone.dto.TransactionRequest;
+import com.bkash.bkash_clone.model.AgentTransaction;
 import com.bkash.bkash_clone.model.Transaction;
 import com.bkash.bkash_clone.model.TransactionStatus;
 import com.bkash.bkash_clone.model.TransactionType;
 import com.bkash.bkash_clone.model.User;
+import com.bkash.bkash_clone.repository.AgentTransactionRepository;
 import com.bkash.bkash_clone.repository.TransactionRepository;
 import com.bkash.bkash_clone.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class TransactionService {
 
+    private static final Logger logger = LoggerFactory.getLogger(TransactionService.class);
+
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AgentTransactionRepository agentTransactionRepository;
+    private final AgentService agentService;
 
     public TransactionService(TransactionRepository transactionRepository,
                               UserRepository userRepository,
-                              PasswordEncoder passwordEncoder) {
+                              PasswordEncoder passwordEncoder,
+                              AgentTransactionRepository agentTransactionRepository,
+                              AgentService agentService) {
         this.transactionRepository = transactionRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.agentTransactionRepository = agentTransactionRepository;
+        this.agentService = agentService;
     }
 
     @Transactional
     public Transaction sendMoney(String senderPhone, TransactionRequest request) {
+        // ✅ Negative Amount Check
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than 0");
+        }
+
         User sender = userRepository.findByPhoneNumber(senderPhone)
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
 
@@ -89,46 +106,78 @@ public class TransactionService {
     }
 
     @Transactional
-    public Transaction cashOut(String userPhone, TransactionRequest request) {
+    public Transaction cashOut(String userPhone, String agentPhone, BigDecimal amount, String pin) {
+        // ✅ Negative Amount Check
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than 0");
+        }
+
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!passwordEncoder.matches(request.getPin(), user.getPinHash())) {
+        if (!passwordEncoder.matches(pin, user.getPinHash())) {
             throw new RuntimeException("Invalid PIN");
         }
 
-        if (user.getBalance().compareTo(request.getAmount()) < 0) {
+        if (user.getBalance().compareTo(amount) < 0) {
             throw new RuntimeException("Insufficient balance");
         }
 
-        BigDecimal fee = request.getAmount().multiply(new BigDecimal("0.005"));
+        User agent = userRepository.findByPhoneNumber(agentPhone)
+                .orElseThrow(() -> new RuntimeException("Agent not found"));
+
+        if (!"AGENT".equals(agent.getUserType())) {
+            throw new RuntimeException("Invalid agent account");
+        }
+
+        BigDecimal fee = amount.multiply(new BigDecimal("0.005"));
         if (fee.compareTo(new BigDecimal("0.50")) < 0) {
             fee = new BigDecimal("0.50");
         }
 
-        BigDecimal totalDeduction = request.getAmount().add(fee);
+        BigDecimal totalDeduction = amount.add(fee);
 
         if (user.getBalance().compareTo(totalDeduction) < 0) {
             throw new RuntimeException("Insufficient balance for fee");
         }
 
         user.setBalance(user.getBalance().subtract(totalDeduction));
+        agent.setBalance(agent.getBalance().add(amount));
+
         userRepository.save(user);
+        userRepository.save(agent);
 
         Transaction transaction = new Transaction();
         transaction.setSender(user);
-        transaction.setAmount(request.getAmount());
+        transaction.setReceiver(agent);
+        transaction.setAmount(amount);
         transaction.setFee(fee);
         transaction.setTransactionType(TransactionType.CASH_OUT);
         transaction.setStatus(TransactionStatus.COMPLETED);
-        transaction.setDescription("Cash out");
+        transaction.setDescription("Cash out via agent: " + agent.getFullName());
         transaction.setReference("COUT_" + System.currentTimeMillis());
+
+        AgentTransaction agentTransaction = new AgentTransaction();
+        agentTransaction.setAgent(agentService.getAgentByPhone(agentPhone));
+        agentTransaction.setUser(user);
+        agentTransaction.setTransactionType("CASH_OUT");
+        agentTransaction.setAmount(amount);
+        agentTransaction.setCommission(BigDecimal.ZERO);
+        agentTransaction.setDescription("Cash out for user: " + user.getFullName());
+        agentTransaction.setReference("AGENT_COUT_" + System.currentTimeMillis());
+
+        agentTransactionRepository.save(agentTransaction);
 
         return transactionRepository.save(transaction);
     }
 
     @Transactional
     public Transaction cashIn(String userPhone, TransactionRequest request) {
+        // ✅ Negative Amount Check
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than 0");
+        }
+
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -153,6 +202,11 @@ public class TransactionService {
 
     @Transactional
     public Transaction mobileRecharge(String userPhone, TransactionRequest request) {
+        // ✅ Negative Amount Check
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than 0");
+        }
+
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -164,21 +218,17 @@ public class TransactionService {
             throw new RuntimeException("Insufficient balance");
         }
 
-        // ✅ রিচার্জ ফ্রি - কোনো ফি নেই
         BigDecimal fee = BigDecimal.ZERO;
-
-        // ✅ শুধু অ্যামাউন্ট ডিডাক্ট করুন (ফি নেই)
         user.setBalance(user.getBalance().subtract(request.getAmount()));
         userRepository.save(user);
 
         Transaction transaction = new Transaction();
         transaction.setSender(user);
         transaction.setAmount(request.getAmount());
-        transaction.setFee(fee);  // ✅ ০
+        transaction.setFee(fee);
         transaction.setTransactionType(TransactionType.MOBILE_RECHARGE);
         transaction.setStatus(TransactionStatus.COMPLETED);
-        transaction.setDescription(request.getDescription() != null ?
-                request.getDescription() : "Mobile recharge");
+        transaction.setDescription(request.getDescription() != null ? request.getDescription() : "Mobile recharge");
         transaction.setReference("RCH_" + System.currentTimeMillis());
 
         return transactionRepository.save(transaction);
@@ -186,6 +236,11 @@ public class TransactionService {
 
     @Transactional
     public Transaction makePayment(String userPhone, TransactionRequest request) {
+        // ✅ Negative Amount Check
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be greater than 0");
+        }
+
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -217,31 +272,56 @@ public class TransactionService {
         transaction.setFee(fee);
         transaction.setTransactionType(TransactionType.PAYMENT);
         transaction.setStatus(TransactionStatus.COMPLETED);
-        transaction.setDescription(request.getDescription() != null ?
-                request.getDescription() : "Payment");
+        transaction.setDescription(request.getDescription() != null ? request.getDescription() : "Payment");
         transaction.setReference("PAY_" + System.currentTimeMillis());
 
         return transactionRepository.save(transaction);
     }
 
     public List<Transaction> getTransactionHistory(String userPhone) {
+        logger.info("📊 Getting transaction history for user: {}", userPhone);
+
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return transactionRepository.findBySenderOrReceiverOrderByTransactionDateDesc(user, user);
+        List<Transaction> normalTransactions = transactionRepository.findBySenderOrReceiverOrderByTransactionDateDesc(user, user);
+        logger.info("📊 Normal transactions found: {}", normalTransactions.size());
+
+        List<AgentTransaction> agentTransactions = agentTransactionRepository.findByUserOrderByCreatedAtDesc(user);
+        logger.info("📊 Agent transactions found: {}", agentTransactions.size());
+
+        List<Transaction> allTransactions = new ArrayList<>(normalTransactions);
+
+        for (AgentTransaction agentTx : agentTransactions) {
+            Transaction tx = new Transaction();
+            tx.setTransactionId(agentTx.getReference());
+            tx.setSender(agentTx.getAgent().getUser());
+            tx.setReceiver(agentTx.getUser());
+            tx.setAmount(agentTx.getAmount().abs());
+            tx.setFee(agentTx.getFee());
+            tx.setTransactionType(TransactionType.CASH_IN);
+            tx.setStatus(TransactionStatus.COMPLETED);
+            tx.setTransactionDate(agentTx.getCreatedAt());
+            tx.setDescription("Cash In via Agent: " + agentTx.getAgent().getBusinessName());
+            tx.setReference(agentTx.getReference());
+            allTransactions.add(tx);
+        }
+
+        allTransactions.sort((t1, t2) -> t2.getTransactionDate().compareTo(t1.getTransactionDate()));
+        logger.info("📊 Total transactions: {}", allTransactions.size());
+
+        return allTransactions;
     }
 
     public List<Transaction> getSentTransactions(String userPhone) {
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-
         return transactionRepository.findBySenderOrderByTransactionDateDesc(user);
     }
 
     public List<Transaction> getReceivedTransactions(String userPhone) {
         User user = userRepository.findByPhoneNumber(userPhone)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-
         return transactionRepository.findByReceiverOrderByTransactionDateDesc(user);
     }
 }
