@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wallet - Cash Out</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand" onclick="window.location.href='/dashboard.html'">
+            <span class="brand-icon">💳</span>
+            <span class="brand-text">wallet</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName" class="user-name">User</span>
+            <span class="user-balance">৳<span id="navBalance">0.00</span></span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div class="page-header">
+        <button onclick="window.location.href='/dashboard.html'" class="back-btn">← Back</button>
+        <h2>Cash Out</h2>
+    </div>
+
+    <div class="transaction-card">
+        <div class="card-body">
+            <!-- Agent Phone Number Field -->
+            <div class="form-group">
+                <label>Agent Phone Number</label>
+                <input type="tel" id="agentPhone" placeholder="01XXXXXXXXX" autocomplete="off">
+            </div>
+
+            <div class="amount-display">
+                <label>Amount (BDT)</label>
+                <input type="number" id="cashoutAmount" placeholder="0.00" min="1" step="0.01" autocomplete="off">
+                <span class="fee-hint">Fee: 0.5% (Min ৳0.50)</span>
+            </div>
+
+            <div class="form-group">
+                <label>Your PIN</label>
+                <input type="password" id="cashoutPin" placeholder="****" maxlength="4" autocomplete="off">
+            </div>
+
+            <div class="transaction-summary">
+                <div class="summary-row">
+                    <span>Amount</span>
+                    <span>৳<span id="summaryAmount">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>Fee</span>
+                    <span>৳<span id="summaryFee">0.00</span></span>
+                </div>
+                <div class="summary-row total">
+                    <span>Total Deduction</span>
+                    <span>৳<span id="summaryTotal">0.00</span></span>
+                </div>
+            </div>
+
+            <button onclick="handleCashOut()" class="btn btn-warning btn-block">
+                Cash Out
+            </button>
+
+            <div id="message" class="message-container"></div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/transactions.js"></script>
+
+<!-- ✅ Navbar আপডেটের জন্য JavaScript -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Navbar আপডেট করুন
+        const user = localStorage.getItem('bkash_user');
+        if (user) {
+            const userData = JSON.parse(user);
+            const userNameEl = document.getElementById('userName');
+            const navBalanceEl = document.getElementById('navBalance');
+            if (userNameEl) userNameEl.textContent = userData.fullName || 'User';
+            if (navBalanceEl) navBalanceEl.textContent = (userData.balance || 0).toFixed(2);
+        }
+    });
+</script>
+
+</body>
+</html>
